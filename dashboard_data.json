@@ -1,0 +1,239 @@
+{
+  "KPI_Monthly_Summary": [
+    {
+      "Month": "Jan-2025",
+      "On-Time Delivery %": 95,
+      "Inventory Turns": 6.8,
+      "Fill Rate %": 95,
+      "Logistics Cost ($)": 4200000
+    },
+    {
+      "Month": "Feb-2025",
+      "On-Time Delivery %": 94,
+      "Inventory Turns": 7,
+      "Fill Rate %": 96,
+      "Logistics Cost ($)": 4500000
+    },
+    {
+      "Month": "Mar-2025",
+      "On-Time Delivery %": 95,
+      "Inventory Turns": 7.1,
+      "Fill Rate %": 96,
+      "Logistics Cost ($)": 4700000
+    },
+    {
+      "Month": "Apr-2025",
+      "On-Time Delivery %": 92,
+      "Inventory Turns": 6.5,
+      "Fill Rate %": 94,
+      "Logistics Cost ($)": 4850000
+    },
+    {
+      "Month": "May-2025",
+      "On-Time Delivery %": 94,
+      "Inventory Turns": 7,
+      "Fill Rate %": 95,
+      "Logistics Cost ($)": 4800000
+    },
+    {
+      "Month": "Jun-2025",
+      "On-Time Delivery %": 96,
+      "Inventory Turns": 7.2,
+      "Fill Rate %": 97,
+      "Logistics Cost ($)": 4910000
+    }
+  ],
+  "Inventory_Regional": [
+    {
+      "Region": "North America",
+      "DC Code": "NA-DC01",
+      "On-Hand Units": 125000,
+      "Backorders": 350,
+      "Safety Stock": 20000,
+      "Days of Supply": 32
+    },
+    {
+      "Region": "North America",
+      "DC Code": "NA-DC02",
+      "On-Hand Units": 98400,
+      "Backorders": 210,
+      "Safety Stock": 18000,
+      "Days of Supply": 29
+    },
+    {
+      "Region": "Europe",
+      "DC Code": "EU-DC01",
+      "On-Hand Units": 84200,
+      "Backorders": 490,
+      "Safety Stock": 15000,
+      "Days of Supply": 45
+    },
+    {
+      "Region": "Europe",
+      "DC Code": "EU-DC02",
+      "On-Hand Units": 76900,
+      "Backorders": 530,
+      "Safety Stock": 15500,
+      "Days of Supply": 48
+    },
+    {
+      "Region": "Asia-Pacific",
+      "DC Code": "AP-DC01",
+      "On-Hand Units": 140300,
+      "Backorders": 890,
+      "Safety Stock": 24000,
+      "Days of Supply": 58
+    },
+    {
+      "Region": "Asia-Pacific",
+      "DC Code": "AP-DC02",
+      "On-Hand Units": 128500,
+      "Backorders": 790,
+      "Safety Stock": 22000,
+      "Days of Supply": 51
+    }
+  ],
+  "Logistics_Performance": [
+    {
+      "Week": "2025-W01",
+      "Carrier": "FedEx",
+      "Avg Transit Days": 5.4,
+      "On-Time %": 92,
+      "Cost ($)": 110000
+    },
+    {
+      "Week": "2025-W02",
+      "Carrier": "UPS",
+      "Avg Transit Days": 5.6,
+      "On-Time %": 90,
+      "Cost ($)": 105000
+    },
+    {
+      "Week": "2025-W03",
+      "Carrier": "DHL",
+      "Avg Transit Days": 5.3,
+      "On-Time %": 93,
+      "Cost ($)": 108500
+    },
+    {
+      "Week": "2025-W04",
+      "Carrier": "XPO Logistics",
+      "Avg Transit Days": 6,
+      "On-Time %": 89,
+      "Cost ($)": 112000
+    },
+    {
+      "Week": "2025-W05",
+      "Carrier": "FedEx",
+      "Avg Transit Days": 5.5,
+      "On-Time %": 91,
+      "Cost ($)": 115300
+    },
+    {
+      "Week": "2025-W06",
+      "Carrier": "UPS",
+      "Avg Transit Days": 5.8,
+      "On-Time %": 90,
+      "Cost ($)": 109100
+    }
+  ],
+  "Supplier_Performance": [
+    {
+      "Supplier ID": "SUP001",
+      "Supplier Name": "Supplier A",
+      "Country": "China",
+      "Lead Time (Days)": 14,
+      "OTIF %": 91,
+      "Risk Level": "Medium"
+    },
+    {
+      "Supplier ID": "SUP002",
+      "Supplier Name": "Supplier B",
+      "Country": "Mexico",
+      "Lead Time (Days)": 9,
+      "OTIF %": 97,
+      "Risk Level": "Low"
+    },
+    {
+      "Supplier ID": "SUP003",
+      "Supplier Name": "Supplier C",
+      "Country": "Vietnam",
+      "Lead Time (Days)": 22,
+      "OTIF %": 88,
+      "Risk Level": "High"
+    },
+    {
+      "Supplier ID": "SUP004",
+      "Supplier Name": "Supplier D",
+      "Country": "India",
+      "Lead Time (Days)": 18,
+      "OTIF %": 90,
+      "Risk Level": "Medium"
+    },
+    {
+      "Supplier ID": "SUP005",
+      "Supplier Name": "Supplier E",
+      "Country": "Germany",
+      "Lead Time (Days)": 10,
+      "OTIF %": 95,
+      "Risk Level": "Low"
+    }
+  ],
+  "Order_Fulfillment": [
+    {
+      "Order ID": "ORD1001",
+      "Order Date": "2025-05-01",
+      "Customer": "Retailer A",
+      "SKU": "SKU1234",
+      "Qty Ordered": 1000,
+      "Qty Shipped": 1000,
+      "Ship Date": "2025-05-03",
+      "Accuracy %": 99,
+      "OTIF": "Yes"
+    },
+    {
+      "Order ID": "ORD1002",
+      "Order Date": "2025-05-02",
+      "Customer": "Retailer B",
+      "SKU": "SKU4321",
+      "Qty Ordered": 750,
+      "Qty Shipped": 740,
+      "Ship Date": "2025-05-06",
+      "Accuracy %": 99,
+      "OTIF": "No"
+    },
+    {
+      "Order ID": "ORD1003",
+      "Order Date": "2025-05-03",
+      "Customer": "Retailer C",
+      "SKU": "SKU6789",
+      "Qty Ordered": 500,
+      "Qty Shipped": 500,
+      "Ship Date": "2025-05-05",
+      "Accuracy %": 100,
+      "OTIF": "Yes"
+    },
+    {
+      "Order ID": "ORD1004",
+      "Order Date": "2025-05-05",
+      "Customer": "Retailer D",
+      "SKU": "SKU2468",
+      "Qty Ordered": 1500,
+      "Qty Shipped": 1480,
+      "Ship Date": "2025-05-07",
+      "Accuracy %": 99,
+      "OTIF": "Yes"
+    },
+    {
+      "Order ID": "ORD1005",
+      "Order Date": "2025-05-06",
+      "Customer": "Retailer E",
+      "SKU": "SKU1357",
+      "Qty Ordered": 950,
+      "Qty Shipped": 900,
+      "Ship Date": "2025-05-09",
+      "Accuracy %": 95,
+      "OTIF": "No"
+    }
+  ]
+}

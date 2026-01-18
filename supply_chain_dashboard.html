@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supply Chain Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+        }
+
+        .metric-card {
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-low { background-color: #dcfce7; color: #166534; }
+        .status-medium { background-color: #fef3c7; color: #92400e; }
+        .status-high { background-color: #fee2e2; color: #991b1b; }
+
+        .pulse-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-cubes text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Supply Chain Command Center</h1>
+                        <p class="text-sm text-gray-500">Real-time Operations Dashboard</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="pulse-dot"></span>
+                    <span class="text-sm text-gray-600">Live Data</span>
+                    <span class="text-sm text-gray-400" id="lastUpdate"></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="kpiCards">
+            <!-- KPI cards will be generated here -->
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6" aria-label="Tabs">
+                    <button onclick="switchTab('overview')" class="tab-button tab-active py-4 px-1 text-sm font-semibold" data-tab="overview">
+                        <i class="fas fa-chart-line mr-2"></i>Overview
+                    </button>
+                    <button onclick="switchTab('inventory')" class="tab-button py-4 px-1 text-sm font-semibold text-gray-500 hover:text-gray-700" data-tab="inventory">
+                        <i class="fas fa-boxes mr-2"></i>Inventory
+                    </button>
+                    <button onclick="switchTab('logistics')" class="tab-button py-4 px-1 text-sm font-semibold text-gray-500 hover:text-gray-700" data-tab="logistics">
+                        <i class="fas fa-truck mr-2"></i>Logistics
+                    </button>
+                    <button onclick="switchTab('suppliers')" class="tab-button py-4 px-1 text-sm font-semibold text-gray-500 hover:text-gray-700" data-tab="suppliers">
+                        <i class="fas fa-handshake mr-2"></i>Suppliers
+                    </button>
+                    <button onclick="switchTab('orders')" class="tab-button py-4 px-1 text-sm font-semibold text-gray-500 hover:text-gray-700" data-tab="orders">
+                        <i class="fas fa-clipboard-list mr-2"></i>Orders
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="tabContent">
+            <!-- Content will be loaded here -->
+        </div>
+    </div>
+
+    <script>
+        let dashboardData = {};
+        let charts = {};
+
+        // Load data from JSON file
+        async function loadData() {
+            try {
+                const response = await fetch('dashboard_data.json');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                dashboardData = await response.json();
+                console.log('Data loaded successfully:', Object.keys(dashboardData));
+                initializeDashboard();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('tabContent').innerHTML = '<div class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">Error loading dashboard data: ' + error.message + '</div>';
+            }
+        }
+
+        function initializeDashboard() {
+            updateLastUpdateTime();
+            renderKPICards();
+            switchTab('overview');
+        }
+
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleTimeString();
+        }
+
+        function renderKPICards() {
+            const kpiData = dashboardData.KPI_Monthly_Summary;
+            if (!kpiData || kpiData.length === 0) return;
+
+            const latestKPI = kpiData[kpiData.length - 1];
+
+            const kpis = [
+                {
+                    title: 'On-Time Delivery',
+                    value: (latestKPI['On-Time Delivery %'] || 0) + '%',
+                    change: '+2.1%',
+                    trend: 'up',
+                    icon: 'fa-truck-fast',
+                    color: 'blue'
+                },
+                {
+                    title: 'Fill Rate',
+                    value: (latestKPI['Fill Rate %'] || 0) + '%',
+                    change: '+0.5%',
+                    trend: 'up',
+                    icon: 'fa-box-open',
+                    color: 'green'
+                },
+                {
+                    title: 'Inventory Turns',
+                    value: (latestKPI['Inventory Turns'] || 0).toFixed(1),
+                    change: '-0.3',
+                    trend: 'down',
+                    icon: 'fa-rotate',
+                    color: 'purple'
+                },
+                {
+                    title: 'Logistics Cost',
+                    value: '$' + ((latestKPI['Logistics Cost ($)'] || 0) / 1000000).toFixed(1) + 'M',
+                    change: '+3.2%',
+                    trend: 'down',
+                    icon: 'fa-dollar-sign',
+                    color: 'orange'
+                }
+            ];
+
+            const kpiCardsHTML = kpis.map(kpi => `
+                <div class="metric-card bg-white rounded-lg shadow-md p-6 border-l-4 border-${kpi.color}-500">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-${kpi.color}-100 rounded-lg flex items-center justify-center">
+                            <i class="fas ${kpi.icon} text-${kpi.color}-600 text-xl"></i>
+                        </div>
+                        <span class="text-sm font-semibold ${kpi.trend === 'up' ? 'text-green-600' : 'text-red-600'}">
+                            ${kpi.change} <i class="fas fa-arrow-${kpi.trend === 'up' ? 'up' : 'down'}"></i>
+                        </span>
+                    </div>
+                    <h3 class="text-gray-600 text-sm font-medium mb-1">${kpi.title}</h3>
+                    <p class="text-3xl font-bold text-gray-900">${kpi.value}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('kpiCards').innerHTML = kpiCardsHTML;
+        }
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('tab-active', 'text-gray-700');
+                btn.classList.add('text-gray-500');
+            });
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('tab-active');
+
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+
+            // Render tab content
+            const contentDiv = document.getElementById('tabContent');
+
+            switch(tabName) {
+                case 'overview':
+                    contentDiv.innerHTML = renderOverviewTab();
+                    setTimeout(() => {
+                        createKPITrendChart();
+                        createInventoryChart();
+                    }, 100);
+                    break;
+                case 'inventory':
+                    contentDiv.innerHTML = renderInventoryTab();
+                    setTimeout(createRegionalInventoryChart, 100);
+                    break;
+                case 'logistics':
+                    contentDiv.innerHTML = renderLogisticsTab();
+                    setTimeout(createLogisticsChart, 100);
+                    break;
+                case 'suppliers':
+                    contentDiv.innerHTML = renderSuppliersTab();
+                    setTimeout(createSupplierChart, 100);
+                    break;
+                case 'orders':
+                    contentDiv.innerHTML = renderOrdersTab();
+                    break;
+            }
+        }
+
+        function renderOverviewTab() {
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">KPI Trends</h3>
+                        <div class="chart-container">
+                            <canvas id="kpiTrendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Inventory Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="inventoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6 mt-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Monthly Performance Summary</h3>
+                    <div class="overflow-x-auto">
+                        ${createTable(dashboardData.KPI_Monthly_Summary, ['Month', 'On-Time Delivery %', 'Inventory Turns', 'Fill Rate %', 'Logistics Cost ($)'])}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderInventoryTab() {
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Regional Inventory Levels</h3>
+                        <div class="chart-container">
+                            <canvas id="regionalInventoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Key Metrics by Region</h3>
+                        ${createInventoryMetricsCards()}
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Regional Inventory Details</h3>
+                    <div class="overflow-x-auto">
+                        ${createTable(dashboardData.Inventory_Regional, ['Region', 'DC Code', 'On-Hand Units', 'Backorders', 'Safety Stock', 'Days of Supply'])}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLogisticsTab() {
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Carrier Performance</h3>
+                        <div class="chart-container">
+                            <canvas id="logisticsChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Transit Time Analysis</h3>
+                        <div class="chart-container">
+                            <canvas id="transitChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Logistics Performance Details</h3>
+                    <div class="overflow-x-auto">
+                        ${createTable(dashboardData.Logistics_Performance, ['Week', 'Carrier', 'Avg Transit Days', 'On-Time %', 'Cost ($)'])}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSuppliersTab() {
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Supplier Risk Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="supplierRiskChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">OTIF Performance by Supplier</h3>
+                        <div class="chart-container">
+                            <canvas id="supplierOTIFChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Supplier Performance Details</h3>
+                    <div class="overflow-x-auto">
+                        ${createSupplierTable()}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderOrdersTab() {
+            return `
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Order Fulfillment Status</h3>
+                    <div class="overflow-x-auto">
+                        ${createOrdersTable()}
+                    </div>
+                </div>
+            `;
+        }
+
+        function createTable(data, columns) {
+            if (!data || data.length === 0) return '<p class="text-gray-500">No data available</p>';
+
+            let html = '<table class="min-w-full divide-y divide-gray-200">';
+            html += '<thead class="bg-gray-50"><tr>';
+            columns.forEach(col => {
+                html += `<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${col}</th>`;
+            });
+            html += '</tr></thead><tbody class="bg-white divide-y divide-gray-200">';
+
+            data.forEach((row, idx) => {
+                html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}">`;
+                columns.forEach(col => {
+                    let value = row[col];
+                    if (typeof value === 'number' && col.includes('$')) {
+                        value = '$' + value.toLocaleString();
+                    } else if (typeof value === 'number') {
+                        value = value.toLocaleString();
+                    }
+                    html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${value || '-'}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function createSupplierTable() {
+            const data = dashboardData.Supplier_Performance;
+            if (!data || data.length === 0) return '<p class="text-gray-500">No data available</p>';
+
+            let html = '<table class="min-w-full divide-y divide-gray-200">';
+            html += '<thead class="bg-gray-50"><tr>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier ID</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier Name</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Country</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lead Time</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">OTIF %</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risk Level</th>';
+            html += '</tr></thead><tbody class="bg-white divide-y divide-gray-200">';
+
+            data.forEach((row, idx) => {
+                const riskClass = row['Risk Level'] === 'Low' ? 'status-low' : row['Risk Level'] === 'Medium' ? 'status-medium' : 'status-high';
+                html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}">`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${row['Supplier ID']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Supplier Name']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Country']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Lead Time (Days)']} days</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['OTIF %']}%</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm"><span class="status-badge ${riskClass}">${row['Risk Level']}</span></td>`;
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function createOrdersTable() {
+            const data = dashboardData.Order_Fulfillment;
+            if (!data || data.length === 0) return '<p class="text-gray-500">No data available</p>';
+
+            let html = '<table class="min-w-full divide-y divide-gray-200">';
+            html += '<thead class="bg-gray-50"><tr>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SKU</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ordered</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Shipped</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Accuracy</th>';
+            html += '<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">OTIF</th>';
+            html += '</tr></thead><tbody class="bg-white divide-y divide-gray-200">';
+
+            data.forEach((row, idx) => {
+                html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}">`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${row['Order ID']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Customer']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['SKU']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Qty Ordered']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Qty Shipped']}</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row['Accuracy %']}%</td>`;
+                html += `<td class="px-6 py-4 whitespace-nowrap text-sm">`;
+                html += row['OTIF'] === 'Yes'
+                    ? '<span class="status-badge status-low">Yes</span>'
+                    : '<span class="status-badge status-high">No</span>';
+                html += `</td></tr>`;
+            });
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function createInventoryMetricsCards() {
+            const data = dashboardData.Inventory_Regional;
+            const totalUnits = data.reduce((sum, row) => sum + (row['On-Hand Units'] || 0), 0);
+            const totalBackorders = data.reduce((sum, row) => sum + (row['Backorders'] || 0), 0);
+            const avgDaysSupply = data.reduce((sum, row) => sum + (row['Days of Supply'] || 0), 0) / (data.length || 1);
+
+            return `
+                <div class="space-y-4">
+                    <div class="bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
+                        <p class="text-sm text-gray-600 mb-1">Total On-Hand Units</p>
+                        <p class="text-2xl font-bold text-gray-900">${totalUnits.toLocaleString()}</p>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4 border-l-4 border-red-500">
+                        <p class="text-sm text-gray-600 mb-1">Total Backorders</p>
+                        <p class="text-2xl font-bold text-gray-900">${totalBackorders.toLocaleString()}</p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4 border-l-4 border-green-500">
+                        <p class="text-sm text-gray-600 mb-1">Avg Days of Supply</p>
+                        <p class="text-2xl font-bold text-gray-900">${(avgDaysSupply || 0).toFixed(1)}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createKPITrendChart() {
+            const ctx = document.getElementById('kpiTrendChart');
+            if (!ctx) return;
+
+            const data = dashboardData.KPI_Monthly_Summary;
+
+            charts.kpiTrend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(row => row.Month),
+                    datasets: [
+                        {
+                            label: 'On-Time Delivery %',
+                            data: data.map(row => row['On-Time Delivery %']),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Fill Rate %',
+                            data: data.map(row => row['Fill Rate %']),
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 85,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        function createInventoryChart() {
+            const ctx = document.getElementById('inventoryChart');
+            if (!ctx) return;
+
+            const data = dashboardData.Inventory_Regional;
+            const regions = {};
+
+            data.forEach(row => {
+                if (!regions[row.Region]) regions[row.Region] = 0;
+                regions[row.Region] += row['On-Hand Units'];
+            });
+
+            charts.inventory = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(regions),
+                    datasets: [{
+                        data: Object.values(regions),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function createRegionalInventoryChart() {
+            const ctx = document.getElementById('regionalInventoryChart');
+            if (!ctx) return;
+
+            const data = dashboardData.Inventory_Regional;
+
+            charts.regionalInventory = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(row => row['DC Code']),
+                    datasets: [
+                        {
+                            label: 'On-Hand Units',
+                            data: data.map(row => row['On-Hand Units']),
+                            backgroundColor: '#3b82f6'
+                        },
+                        {
+                            label: 'Safety Stock',
+                            data: data.map(row => row['Safety Stock']),
+                            backgroundColor: '#10b981'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function createLogisticsChart() {
+            const ctx = document.getElementById('logisticsChart');
+            const ctx2 = document.getElementById('transitChart');
+            if (!ctx || !ctx2) return;
+
+            const data = dashboardData.Logistics_Performance;
+
+            charts.logistics = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(row => row.Carrier),
+                    datasets: [{
+                        label: 'On-Time %',
+                        data: data.map(row => row['On-Time %']),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 85,
+                            max: 100
+                        }
+                    }
+                }
+            });
+
+            charts.transit = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: data.map(row => row.Carrier),
+                    datasets: [{
+                        label: 'Avg Transit Days',
+                        data: data.map(row => row['Avg Transit Days']),
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function createSupplierChart() {
+            const ctx = document.getElementById('supplierRiskChart');
+            const ctx2 = document.getElementById('supplierOTIFChart');
+            if (!ctx || !ctx2) return;
+
+            const data = dashboardData.Supplier_Performance;
+
+            const riskCounts = { Low: 0, Medium: 0, High: 0 };
+            data.forEach(row => riskCounts[row['Risk Level']]++);
+
+            charts.supplierRisk = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                    datasets: [{
+                        data: [riskCounts.Low, riskCounts.Medium, riskCounts.High],
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            charts.supplierOTIF = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: data.map(row => row['Supplier Name']),
+                    datasets: [{
+                        label: 'OTIF %',
+                        data: data.map(row => row['OTIF %']),
+                        backgroundColor: data.map(row => {
+                            const otif = row['OTIF %'];
+                            if (otif >= 95) return '#10b981';
+                            if (otif >= 90) return '#f59e0b';
+                            return '#ef4444';
+                        })
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 80,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load data on page load
+        loadData();
+
+        // Update time every minute
+        setInterval(updateLastUpdateTime, 60000);
+
+        // Auto-refresh data every 30 seconds
+        let lastDataUpdate = null;
+
+        async function checkForUpdates() {
+            try {
+                const response = await fetch('dashboard_data.json?' + new Date().getTime());
+                if (!response.ok) {
+                    console.warn(`Failed to fetch updates: ${response.status}`);
+                    return;
+                }
+                const newData = await response.json();
+
+                // Compare data to detect changes
+                const newDataString = JSON.stringify(newData);
+                if (lastDataUpdate && lastDataUpdate !== newDataString) {
+                    console.log('New data detected, refreshing dashboard...');
+                    dashboardData = newData;
+
+                    // Get current active tab
+                    const activeTab = document.querySelector('.tab-active').dataset.tab;
+
+                    // Re-render everything
+                    renderKPICards();
+                    switchTab(activeTab);
+                    updateLastUpdateTime();
+                }
+                lastDataUpdate = newDataString;
+            } catch (error) {
+                console.error('Error checking for updates:', error);
+            }
+        }
+
+        // Check for updates every 30 seconds
+        setInterval(checkForUpdates, 30000);
+    </script>
+</body>
+</html>
